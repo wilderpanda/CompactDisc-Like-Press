@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>DiscPress · 仿 CD 亚克力挂件制版</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header>
+ <div class="brand"><img src="assets/mark.svg" alt="">DiscPress</div>
+ <h1>仿 CD 亚克力挂件</h1>
+ <span class="spacer"></span>
+ <small><i data-i="ShieldCheck"></i>本地制版</small>
+ <button id="ai" class="primary"><i data-i="Aperture"></i>AI 作图</button>
+ <button id="help" class="outline"><i data-i="CircleHelp"></i>制作指南</button>
+</header>
+<main>
+ <section id="studio" aria-label="设计预览">
+  <nav class="dock" aria-label="预览模式">
+   <button data-view="mock" aria-pressed="true"><i data-i="Box"></i>成品效果</button>
+   <button data-view="parts"><i data-i="Layers"></i>拆件预览</button>
+   <button data-view="layout"><i data-i="Ruler"></i>生产排版</button>
+  </nav>
+  <button class="dock solo" id="expand" title="扩展预览" aria-label="扩展预览"><i data-i="Maximize"></i></button>
+  <div id="viewport"><canvas id="preview" aria-label="成品、拆件和生产排版预览"></canvas></div>
+  <div id="separations" class="dock" hidden aria-label="拼版分色">
+   <button data-sep="all" aria-pressed="true">标注</button><button data-sep="color">彩印</button>
+   <button data-sep="white">白墨</button><button data-sep="cut">刀线</button>
+  </div>
+  <div id="toolbar" class="dock">
+   <button id="minus" aria-label="缩小预览"><i data-i="Minus"></i></button>
+   <button id="scale" title="还原比例">100%</button>
+   <button id="plus" aria-label="放大预览"><i data-i="Plus"></i></button>
+   <span></span>
+   <button id="fit" title="适应画布" aria-label="适应画布"><i data-i="Scan"></i></button>
+   <button id="snap" title="下载当前预览图" aria-label="下载当前预览图"><i data-i="Download"></i></button>
+  </div>
+ </section>
+ <aside>
+  <div class="scroll">
+   <div class="row heading"><h2>制版设置</h2><button id="reset"><i data-i="RotateCcw"></i>重置</button></div>
+   <section>
+    <div class="row" id="faces"><button data-face="front" aria-pressed="true">封面</button><button data-face="back" aria-pressed="false">封底</button></div>
+    <div class="row"><h3 id="sourceLabel">封面原图</h3><button id="adjust" class="accent"><i data-i="Crop"></i>调整构图</button></div>
+    <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <button id="upload">
+     <div id="pic"><i data-i="CloudUpload"></i><img id="thumb" hidden alt=""></div>
+     <div><strong id="filename">点击上传或拖入图片</strong><small id="details">PNG、JPG、WebP · 最大 30 MB</small></div>
+     <i data-i="RefreshCw" hidden id="swap"></i>
+    </button>
+    <div class="row" id="backOptions" hidden><small id="backMode"></small><button id="autoBack" class="accent">恢复自动排版</button></div>
+   </section>
+   <section>
+    <div class="row"><h3>成品尺寸 <em>mm</em></h3><button id="customize" class="accent"><i data-i="SlidersHorizontal"></i>工厂参数</button></div>
+    <div id="sizes">
+     <button data-size="50">60 × 50</button><button data-size="60" aria-pressed="true">70 × 60</button><button data-size="70">80 × 70</button>
+    </div>
+    <small id="spec"></small>
+    <label for="title">唱片标题 <em>选填</em></label>
+    <div class="entry"><input type="text" id="title" maxlength="20" placeholder="留空则不添加文字" autocomplete="off"><span id="length"></span></div>
+   </section>
+   <section id="quality">
+    <div class="row"><h3>印前检查</h3><span id="status" role="status"></span></div>
+    <div id="checks"></div>
+   </section>
+  </div>
+  <footer><button id="confirm" class="primary"><i data-i="PackageCheck"></i>确认并导出生产包</button>
+   <small>分层 PSD · 印刷 PNG · 刀线 SVG · 生产工单</small></footer>
+ </aside>
+</main>
+<div id="toast" role="alert" hidden></div>
+<div id="drag" hidden>松开以替换原图</div>
+<dialog id="modal">
+ <div class="row top"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭"><i data-i="X"></i></button></div>
+ <section id="guide" hidden>
+  <h3>1　上传一张原图</h3>
+  <p>上传插画或照片，系统会自动适配底板与圆盘。可拖入或粘贴图片。请使用有权制作的原图，宣传海报上的文字和背景也会一起印出。刷新后本次设计会清空。</p>
+  <h3>2　核对两个零件</h3>
+  <p>默认底板双面外印，圆盘只印正面，白墨打底，固定粘贴。封底自动沿用封面画面，也可单独换图。珠链、反光和阴影仅作展示。拆件视图可单独检查图案，生产排版展示出血与刀线。点击调整构图避开孔位，透明区域会以取色铺底。固定左侧深色装饰条和条纹参与印刷。</p>
+  <h3>3　AI 作图</h3>
+  <p>可以复制提示词到 ChatGPT，生成后粘贴图片。用本机服务启动时可直接调用 OpenAI API。发送前会显示内容和计费提醒。单独上传封底后，换封面不会覆盖封底。</p>
+  <h3>4　确认后交厂打样</h3>
+  <p>核对工厂参数，确认校样后下载 ZIP。请先让工厂复核工艺、板厚、刀线、白墨和粘接方式。当前不含活动抽拉结构、背印镜像、CMYK 转换或专色通道。若工厂有指定刀模，请按其规范重新制版。</p>
+  <button class="outline" id="demo">载入示例设计</button>
+ </section>
+ <section id="crop" hidden>
+  <canvas id="editor" width="960" height="800" aria-label="构图调整，拖动或使用方向键" tabindex="0"></canvas>
+  <small id="cropHint">拖动图片调整位置，虚线内为圆盘安全区。请避开两个孔位。</small>
+  <div class="row slider"><label for="zoom">缩放</label><input type="range" id="zoom" min="15" max="250" step="0.1"><output id="percent"></output></div>
+  <div class="row"><button class="outline" id="contain">保留全图</button><button class="outline" id="cover">居中铺满</button><span class="spacer"></span><button class="primary" id="applyCrop">应用构图</button></div>
+ </section>
+ <section id="factory" hidden>
+  <p>单位为毫米。双面模式仅底板加印封底，整版左右翻面。请工厂确认套准方式。</p>
+  <form id="params">
+   <label class="consent"><input type="checkbox" id="duplex">制作封底（底板双面外印）</label>
+   <div id="fields"></div>
+   <p id="constraint">挂孔中心距左、上边各 5 mm。圆盘居中于底板右侧正方形区域。</p>
+   <div class="row"><button type="button" id="defaultParams" class="outline">恢复预设</button><button class="primary">使用这些参数</button></div>
+  </form>
+ </section>
+ <section id="art" hidden>
+  <div class="row" id="targets"><button data-target="front" aria-pressed="true">生成封面</button><button data-target="back">生成封底</button></div>
+  <label for="prompt">画面描述</label>
+  <textarea id="prompt" maxlength="1800" placeholder="例如，暮色海岸，橙红云层，复古唱片插画"></textarea>
+  <small id="promptRule"></small>
+  <div class="row aiActions"><button id="copyPrompt" class="outline">复制提示词</button><button id="copyCover" class="outline">复制封面参考图</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">打开 ChatGPT ↗</a></div>
+  <p>在 ChatGPT 中粘贴提示词，生成后复制图片，回到这里直接粘贴。也可以<button id="artFile" class="accent">从文件导入</button>。</p>
+  <input type="file" accept="image/png,image/jpeg,image/webp" id="artInput" hidden>
+  <div id="localAI">
+   <h3>OpenAI API</h3>
+   <p id="aiInfo">网页和离线版支持复制与粘贴。使用源码中的本机启动器可在这里直接生成。</p>
+   <div id="aiControls" hidden>
+    <label class="consent"><input type="checkbox" id="reference">附上当前封面原图作为参考（不含装饰）</label>
+    <button class="primary" id="generate">发送提示词并生成 1 张</button>
+    <button class="outline" id="cancelAI" hidden>停止等待</button>
+   </div>
+  </div>
+  <p id="artStatus" role="status"></p>
+  <div id="result" hidden>
+   <img id="artPreview" alt="待应用的作图结果">
+   <div class="row"><button class="outline" id="saveArt">保存原图</button><button class="primary" id="useArt">应用到封面</button></div>
+  </div>
+ </section>
+ <section id="proof" hidden>
+  <img id="proofImage" alt="含实际尺寸、孔位、工艺与刀线的校样">
+  <img id="backProof" alt="封底校样，左右翻面、右上挂孔" hidden>
+  <div id="notes"></div>
+  <label class="consent"><input id="accept" type="checkbox">我已核对构图、孔位和尺寸，确认交厂打样</label>
+  <button class="primary" id="export" disabled><i data-i="Download"></i>下载生产包 ZIP</button>
+  <progress hidden id="progress" max="5" value="0"></progress>
+  <p id="exportMessage" role="status"></p>
+ </section>
+</dialog>
+<script src="src/icons.js"></script>
+<script src="src/geometry.js"></script>
+<script src="src/render.js"></script>
+<script src="src/files.js"></script>
+<script src="src/app.js"></script>
+<script src="src/ai.js"></script>
+</body>
+</html>
