@@ -4,7 +4,7 @@ const LIMITS = {
   h:['底板高度（宽度自动 +10）',45,80,1],
   disc:['圆盘直径',35,76,1],
   hole:['挂孔直径',3,5,0.5],
-  bore:['圆盘中心孔直径',5,12,0.5],
+  bore:['圆盘中心孔直径（0 = 无孔）',0,12,0.5],
   thick:['单片厚度',1,4,0.5],
   bleed:['外出血及孔内出血',1,3,0.5],
   choke:['白墨内缩（相对彩墨）',0,0.5,0.05],
@@ -17,6 +17,7 @@ function validate(p){
     if(!Number.isFinite(n)||n<min||n>max||Math.abs((n-min)/step-Math.round((n-min)/step))>1e-6)
       return name+'应为 '+min+' 至 '+max+'，步长 '+step;
   }
+  if(p.bore!==0&&p.bore<5) return '中心孔请选择无孔（0 mm），或在 5 至 12 mm 内设置。';
   if(p.disc>p.h-4) return '圆盘过大，请在底板上下各留至少 2 mm。';
   return '';
 }
@@ -27,7 +28,25 @@ function geometry(p){
   return {plate,disc,parts:[plate,disc],w:w+p.disc+4*b+gap,h:p.h+2*b,
     mountX:10+p.h/2,mountY:p.h/2, radius:2.5, gap};
 }
+// Art can follow the cover's assembled position or have its own frame on the disc.
+function discIndependent(s){return !!(s.discArt||s.discCrop);}
+function inheritedDiscCrop(s){
+  const {p,crop}=s;
+  return {z:crop.z*(p.h+2*p.bleed)/(p.disc+2*p.bleed),x:crop.x*p.h/p.disc,y:crop.y*p.h/p.disc};
+}
+function discSource(s){
+  return {...s,...(s.discArt||{}),rear:false,discDesign:true,
+    crop:s.discArt?.crop||s.discCrop||inheritedDiscCrop(s),title:s.discTitle??s.title};
+}
+function discView(s){return {...s,rear:false,discFace:true};}
 function placement(s){
+  if(s.discDesign){
+    const {p,img,crop}=s,d=p.disc,b=p.bleed,target=d+2*b;
+    const m=target/Math.min(img.width,img.height)*crop.z,w=img.width*m,h=img.height*m;
+    const x=d/2+d*crop.x-w/2,y=d/2+d*crop.y-h/2;
+    const filled=x<=-b+1e-6&&y<=-b+1e-6&&x+w>=d+b-1e-6&&y+h>=d+b-1e-6;
+    return {x,y,w,h,filled,ppi:Math.floor(25.4/m),retained:Math.min(1,d/w)*Math.min(1,d/h),target};
+  }
   const {p,img,crop}=s, g=geometry(p);
   const mmPerPixel=(p.h+2*p.bleed)/Math.min(img.width,img.height)*crop.z;
   const w=img.width*mmPerPixel,h=img.height*mmPerPixel;
@@ -53,7 +72,8 @@ function svgCut(p){
     const outer=t.id==='A'
       ? '<rect x="'+t.x+'" y="'+t.y+'" width="'+t.w+'" height="'+t.h+'" rx="'+g.radius+'"/>'
       : '<circle cx="'+(t.x+t.cx)+'" cy="'+(t.y+t.cy)+'" r="'+t.w/2+'"/>';
-    return '<g id="Part-'+t.id+'"><circle cx="'+(t.x+t.cx)+'" cy="'+(t.y+t.cy)+'" r="'+t.r+'"/>'+outer+'</g>';
+    const hole=t.r>0?'<circle cx="'+(t.x+t.cx)+'" cy="'+(t.y+t.cy)+'" r="'+t.r+'"/>':'';
+    return '<g id="Part-'+t.id+'">'+hole+outer+'</g>';
   });
   return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="'+g.w+'mm" height="'+g.h+'mm" viewBox="0 0 '+g.w+' '+g.h+'" fill="none" stroke="#ff00ff" stroke-width="0.1">\n'+shapes.join('\n')+'\n</svg>';
 }
@@ -65,15 +85,19 @@ function rearState(s){
 }
 function sheetFor(s){
   const g=geometry(s.p);
+  if(s.discFace){
+    const b=s.p.bleed,disc={...g.disc,x:b,y:b};
+    return {...g,disc,parts:[disc],w:disc.w+2*b,h:disc.h+2*b};
+  }
   if(!s.rear)return g;
   const a=g.plate;
   const plate={...a,x:g.w-a.x-a.w,cx:a.w-a.cx};
   return {...g,plate,parts:[plate]};
 }
 function preflight(s){
-  const front=inspect(s);
-  if(!s.duplex)return front;
-  const rear=inspect(rearState(s));
-  return {...front,rear,block:front.block?'封面 · '+front.block:rear.block?'封底 · '+rear.block:'',
-    warnings:[...front.warnings.map(m=>'封面 · '+m),...rear.warnings.map(m=>'封底 · '+m)]};
+  const front=inspect(s),rear=s.duplex?inspect(rearState(s)):null;
+  const disc=discIndependent(s)||s.discTitle!=null?inspect(discSource(s)):null;
+  if(!rear&&!disc)return front;
+  return {...front,rear,disc,block:front.block?'封面 · '+front.block:rear?.block?'封底 · '+rear.block:disc?.block?'CD 盘片 · '+disc.block:'',
+    warnings:[...front.warnings.map(m=>'封面 · '+m),...(rear?.warnings||[]).map(m=>'封底 · '+m),...(disc?.warnings||[]).map(m=>'CD 盘片 · '+m)]};
 }

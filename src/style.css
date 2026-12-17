@@ -114,7 +114,8 @@ progress{width:100%;margin-top:10px}
 #faces button,#targets button{flex:1;height:33px;color:#666674;font-size:14px}
 #faces [aria-pressed=true],#targets [aria-pressed=true]{background:white;box-shadow:0 1px 5px #19142614;color:var(--primary);font-weight:600}
 #backOptions{margin-top:10px}
-#backProof{width:100%}
+#backProof,#discProof{width:100%}
+#discOptions{margin-top:8px}#discOptions small{display:block;margin:5px 0 0}#discOptions #disc42{margin-top:6px}#disc42[aria-pressed=true]{border-color:var(--primary);color:var(--primary)}
 #prompt{width:100%;border:1px solid #dcdce5;padding:12px;border-radius:10px;margin:9px 0 6px;resize:vertical;min-height:91px;font:inherit;line-height:1.55}
 .aiActions{margin:14px 0 6px}
 .aiActions a{color:var(--primary);text-decoration:none;font-weight:500}

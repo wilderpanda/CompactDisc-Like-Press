@@ -3,7 +3,9 @@ const $=id=>document.getElementById(id);
 const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[name]+'</svg>';
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
 let face='front';
-const active=()=>face==='back'?rearState(state):state;
+const active=()=>face==='back'?rearState(state):face==='disc'?discView(state):state;
+const artActive=()=>face==='disc'?discSource(state):active();
+const faceName=()=>face==='back'?'封底':face==='disc'?'CD 盘片':'封面';
 let state,view='mock',sep='all',scale=1,pan={x:0,y:0},draft,editorScale,serial=0,working=false,timer;
 const modal=$('modal'),preview=$('preview');
 const renderers={mock,parts,layout:s=>separation(s,sep)};
@@ -87,25 +89,32 @@ $('snap').onclick=async()=>{
   try{save(await png(preview),'DiscPress-Preview-'+face+'-'+view+(view==='layout'?'-'+sep:'')+'.png')}catch(e){message(e.message)}
 };
 function quality(){
-  const total=preflight(state),q=inspect(active()),p=state.p;
+  const total=preflight(state),shown=face==='disc'?(discIndependent(state)||state.discTitle!=null?discSource(state):state):active(),q=inspect(shown),p=state.p;
   const data=[
     ['封面有效精度',total.ppi+' PPI',total.ppi<300],
     ...(total.rear?[['封底有效精度',total.rear.ppi+' PPI',total.rear.ppi<300]]:[]),
-    ['图像适配',!q.filled||active().alpha?'取色补边':q.retained<.55?'检查裁切':'已铺满',!q.filled||active().alpha||q.retained<.55],
+    ...(total.disc?[['CD 盘片有效精度',total.disc.ppi+' PPI',total.disc.ppi<300]]:[]),
+    ['图像适配',!q.filled||shown.alpha?'取色补边':q.retained<.55?'检查裁切':'已铺满',!q.filled||shown.alpha||q.retained<.55],
     ['出血 / 安全区',p.bleed+' mm / 2 mm',false],
     ['印刷输出','RGB · '+p.dpi+' PPI',false]
   ];
-  if(state.title.trim().length>12)data.push(['标题长度','检查字号',true]);
+  if(shown.title.trim().length>12)data.push(['标题长度','检查字号',true]);
   $('status').textContent=total.block?'无法导出':total.warnings.length?'需要确认':'检查通过';
   $('status').classList.toggle('warn',!!total.warnings.length);
   $('checks').innerHTML=data.map(([k,v,w])=>'<div class="'+(w?'warn':'')+'"><i>'+icon(w?'AlertTriangle':'CircleCheck')+'</i>'+k+'<span>'+v+'</span></div>').join('');
 }
 function sync(){
   if(!state)return;
-  const {p,demo,img,name,title,auto,thumb}=active(),back=face==='back';
+  const {p,demo,img,name,title,auto,thumb}=artActive(),back=face==='back',disc=face==='disc';
+  const discAuto=disc&&!state.discArt;
   document.querySelectorAll('[data-face]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.face===face));
-  $('sourceLabel').textContent=back?'封底原图':'封面原图';
+  $('sourceLabel').textContent=faceName()+'原图';
   $('backOptions').hidden=!back;
+  $('discOptions').hidden=!disc;
+  $('discMode').textContent=state.discArt?'独立盘片图':state.discCrop?'沿用封面原图 · 独立构图':'沿用封面 · 自动对位';
+  $('autoDisc').hidden=!state.discArt&&!state.discCrop&&state.discTitle==null;
+  $('disc42').setAttribute('aria-pressed',p.disc===42&&p.bore===0);
+  $('titleLabel').textContent=disc?'CD 盘片标题':'唱片标题';
   $('autoBack').hidden=auto&&!state.backCrop;
   $('backMode').textContent=auto?'跟随封面 · 自动双画幅':'独立封底 · 单图铺满';
   $('thumb').src=thumb||demoURL;
@@ -113,9 +122,9 @@ function sync(){
   $('thumb').hidden=$('swap').hidden=demo;
   $('filename').textContent=demo?'点击上传或拖入图片':name;
   $('details').textContent=demo?'PNG、JPG、WebP · 最大 30 MB':img.width+' × '+img.height+' px  ·  点击替换';
-  if(auto){
-    $('filename').textContent='上传独立封底';
-    $('details').textContent='当前使用封面自动排版';
+  if(auto||discAuto){
+    $('filename').textContent=disc?'上传独立盘片图':'上传独立封底';
+    $('details').textContent=disc?'不传也能自动生成盘片':'当前使用封面自动排版';
     $('upload').classList.remove('loaded');$('thumb').hidden=$('swap').hidden=true;
   }
   $('title').value=title;$('length').textContent=title.length+' / 20';
@@ -124,7 +133,7 @@ function sync(){
     const selected=Number(btn.dataset.size)===p.h&&p.disc===p.h-6;
     match=match||selected;btn.setAttribute('aria-pressed',selected);
   });
-  $('spec').textContent=(match?'':'自定义 '+(p.h+10)+' × '+p.h+' mm · ')+'圆盘 Ø'+p.disc+' mm · 挂孔 Ø'+p.hole+' mm · 双层 '+p.thick+' + '+p.thick+' mm';
+  $('spec').textContent=(match?'':'自定义 '+(p.h+10)+' × '+p.h+' mm · ')+'圆盘 Ø'+p.disc+' mm · '+(p.bore===0?'盘片无孔':'盘片孔 Ø'+p.bore+' mm')+' · 挂孔 Ø'+p.hole+' mm · 双层 '+p.thick+' + '+p.thick+' mm';
   quality();draw();
 }
 document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{
@@ -136,9 +145,22 @@ document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{
 $('autoBack').onclick=()=>{
   state.back?.img.close();state.back=null;state.backCrop=null;sync();
 };
+$('autoDisc').onclick=()=>{
+  if(!state)return;
+  state.discArt?.img.close();state.discArt=null;state.discCrop=null;state.discTitle=null;
+  sync();message('已恢复盘片沿用封面设计');
+};
+$('disc42').onclick=()=>{
+  if(!state)return;
+  const p={...state.p,disc:42,bore:0},issue=validate(p);
+  if(issue)return message(issue);
+  state.p=p;sync();message('盘片已改为 Ø42 mm 无孔；底板尺寸未变');
+};
 $('title').oninput=()=>{
   if(!state)return;
-  state.title=$('title').value;$('length').textContent=state.title.length+' / 20';
+  const title=$('title').value;
+  if(face==='disc'){state.discTitle=title;$('autoDisc').hidden=false;}else state.title=title;
+  $('length').textContent=title.length+' / 20';
   quality();draw();
 };
 document.querySelectorAll('[data-size]').forEach(btn=>btn.onclick=()=>{
@@ -149,7 +171,8 @@ document.querySelectorAll('[data-size]').forEach(btn=>btn.onclick=()=>{
 $('reset').onclick=()=>{
   if(!state)return;
   if(state.back)state.back.crop=centered();
-  state={...state,p:{...BASE},duplex:true,backCrop:null,crop:centered(),title:state.demo?'AFTERGLOW':''};
+  if(state.discArt)state.discArt.crop=centered();
+  state={...state,p:{...BASE},duplex:true,backCrop:null,discCrop:null,discTitle:null,crop:centered(),title:state.demo?'AFTERGLOW':''};
   resetView();sync();message('已重置参数，保留当前原图');
 };
 function sampleImage(img){
@@ -199,12 +222,17 @@ async function load(file=null,target=face){
       prev.back?.img.close();
       state={...prev,back:source,backCrop:null,duplex:true};
       face='back';
+    }else if(file&&target==='disc'&&prev){
+      prev.discArt?.img.close();
+      state={...prev,discArt:source,discCrop:null};
+      face='disc';
     }else{
       state={p:file&&prev?prev.p:{...BASE},...source,back:file?prev?.back:null,
         duplex:file?(prev?.duplex??true):true,backCrop:null,
+        discArt:file?prev?.discArt:null,discTitle:file?prev?.discTitle:null,discCrop:null,
         title:file?(prev&&!prev.demo?prev.title:''):'AFTERGLOW'};
       prev?.img.close();
-      if(!file)prev?.back?.img.close();
+      if(!file){prev?.back?.img.close();prev?.discArt?.img.close();}
       face='front';
     }
     resetView();sync();
@@ -233,23 +261,23 @@ window.ondrop=e=>{
 };
 window.onpaste=e=>{const f=e.clipboardData?.files[0];if(f&&!modal.open){e.preventDefault();load(f)}};
 function edit(){
-  const temp={...active(),crop:draft};
+  const temp={...artActive(),discFace:face==='disc',crop:draft};
   editorScale=cropView($('editor').getContext('2d'),temp);
   $('zoom').value=draft.z*100;$('percent').value=Math.round(draft.z*100)+'%';
 }
 $('adjust').onclick=()=>{
   if(!state)return message('请先上传图片');
-  $('cropHint').textContent=face==='back'?'拖动封底图片，右上方留出挂孔。虚线为安全区。':'拖动封面图片，避开圆盘中心孔。虚线为安全区。';
-  draft={...active().crop};$('zoom').min=Math.min(15,draft.z*100);dialog('crop','调整构图');edit();
+  $('cropHint').textContent=face==='back'?'拖动封底图片，右上方留出挂孔。虚线为安全区。':face==='disc'?'独立调整盘片构图，封面和封底不变。虚线为安全区。':'拖动封面图片，核对底板与圆盘的位置。虚线为安全区。';
+  draft={...artActive().crop};$('zoom').max=Math.max(250,Math.ceil(draft.z*100));$('zoom').min=Math.min(15,draft.z*100);dialog('crop','调整构图');edit();
 };
 function offset(dx,dy){
-  const f=placement({...active(),crop:draft}),h=state.p.h;
+  const f=placement({...artActive(),crop:draft}),h=face==='disc'?state.p.disc:state.p.h;
   function clamp(n,w){const bound=(w+h)/2/h-Math.min(w,h)*.25/h;return Math.min(bound,Math.max(-bound,n))}
   draft.x=clamp(draft.x+dx,f.w);draft.y=clamp(draft.y+dy,f.h);
   edit();
 }
 dragOn($('editor'),(dx,dy)=>{
-  const ratio=$('editor').width/$('editor').clientWidth/editorScale/state.p.h;
+  const ratio=$('editor').width/$('editor').clientWidth/editorScale/(face==='disc'?state.p.disc:state.p.h);
   offset(dx*ratio,dy*ratio);
 });
 $('editor').onkeydown=e=>{
@@ -259,13 +287,16 @@ $('editor').onkeydown=e=>{
 $('zoom').oninput=()=>{draft.z=Number($('zoom').value)/100;offset(0,0)};
 $('cover').onclick=()=>{draft=centered();edit()};
 $('contain').onclick=()=>{
-  const {img,p}=active();
-  draft={x:0,y:0,z:(face==='back'?p.h-4:p.disc-4)/Math.hypot(img.width,img.height)*Math.min(img.width,img.height)/(p.h+2*p.bleed)};
+  const {img,p}=artActive();
+  draft={x:0,y:0,z:(face==='back'?p.h-4:p.disc-4)/Math.hypot(img.width,img.height)*Math.min(img.width,img.height)/((face==='disc'?p.disc:p.h)+2*p.bleed)};
   $('zoom').min=Math.min(15,draft.z*100);edit();
 };
 $('applyCrop').onclick=()=>{
   if(face==='front')state.crop={...draft};
-  else if(state.back)state.back.crop={...draft};
+  else if(face==='disc'){
+    if(state.discArt)state.discArt.crop={...draft};
+    else state.discCrop={...draft};
+  }else if(state.back)state.back.crop={...draft};
   else state.backCrop={...draft};
   modal.close();sync();
 };
@@ -294,7 +325,7 @@ $('params').onsubmit=e=>{
   e.preventDefault();const p=paramValues();
   if(validate(p))return updateConstraints();
   state.p=p;state.duplex=$('duplex').checked;
-  if(!state.duplex)face='front';
+  if(!state.duplex&&face==='back')face='front';
   modal.close();sync();
 };
 $('confirm').onclick=()=>{
@@ -304,7 +335,8 @@ $('confirm').onclick=()=>{
   $('proofImage').src=layout(state,true).toDataURL();
   $('backProof').hidden=!state.duplex;
   if(state.duplex)$('backProof').src=layout(rearState(state),true).toDataURL();
-  $('notes').textContent=(state.demo?'封面为示例图。':'')+q.warnings.join(' ')+(state.duplex?' 底板双面外印，左右翻面，圆盘仅印正面。':' 正面单面印刷。')+'通用打样预设，请工厂复核。';
+  $('discProof').src=layout(discView(state),true).toDataURL();
+  $('notes').textContent=(state.demo?'封面为示例图。':'')+q.warnings.join(' ')+(state.duplex?' 底板双面外印，左右翻面，圆盘仅印正面。':' 正面单面印刷。')+' 盘片 '+(state.p.bore?'中心孔 Ø'+state.p.bore+' mm':'无中心孔')+'。通用打样预设，请工厂复核。';
   $('accept').checked=false;$('export').disabled=true;
   $('exportMessage').textContent='';dialog('proof','确认生产校样');
 };

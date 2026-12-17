@@ -3,10 +3,10 @@
 (()=>{
   let target='front',request,asset,url,seq=0;
   const online=document.documentElement.dataset.imageApi==='ready';
-  const prompts={front:'',back:''};
-  const name=()=>target==='back'?'封底':'封面';
+  const prompts={front:'',back:'',disc:''};
+  const name=()=>target==='back'?'封底':target==='disc'?'CD 盘片':'封面';
   const rule=()=> '方形满版原创插画，不要文字、边框、水印、实体唱片、孔洞或产品样机。'+
-    (target==='front'?'重要主体靠近右侧三分线，避开正中央圆孔与下方标题位置。':'作为配套专辑封底，保留原场景色调，延伸环境与氛围，右侧边缘留出装饰条位置。');
+    (target==='disc'?'用于独立 CD 盘片的圆形安全构图，关键细节不要靠边。'+(state?.p.bore?'中心孔位置不要放关键元素。':'不要画假中心孔，主体可居中。'):target==='front'?'重要主体靠近右侧三分线，给下方标题留空间。':'作为配套专辑封底，保留原场景色调，延伸环境与氛围，右侧边缘留出装饰条位置。');
   const prompt=()=>[$('prompt').value.trim(),rule()].filter(Boolean).join('\n');
   const status=text=>$('artStatus').textContent=text;
   function clear(){
@@ -19,7 +19,7 @@
     target=t;clear();status('');
     document.querySelectorAll('[data-target]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.target===target));
     $('prompt').value=prompts[t];$('promptRule').textContent=rule();
-    $('prompt').placeholder=t==='front'?'例如，暮色海岸，橙红云层，复古唱片插画':'例如，延续封面的海岸场景，切换到夜景与灯塔';
+    $('prompt').placeholder=t==='front'?'例如，暮色海岸，橙红云层，复古唱片插画':t==='disc'?'例如，延续封面的蓝橙色调，画一簇浪花作为盘片主体':'例如，延续封面的海岸场景，切换到夜景与灯塔';
     $('useArt').textContent='应用到'+name();
     $('reference').checked=false;
     updateButton();

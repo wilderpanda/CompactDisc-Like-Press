@@ -43,7 +43,7 @@
   <div class="scroll">
    <div class="row heading"><h2>制版设置</h2><button id="reset"><i data-i="RotateCcw"></i>重置</button></div>
    <section>
-    <div class="row" id="faces"><button data-face="front" aria-pressed="true">封面</button><button data-face="back" aria-pressed="false">封底</button></div>
+    <div class="row" id="faces"><button data-face="front" aria-pressed="true">封面</button><button data-face="back" aria-pressed="false">封底</button><button data-face="disc" aria-pressed="false">CD 盘片</button></div>
     <div class="row"><h3 id="sourceLabel">封面原图</h3><button id="adjust" class="accent"><i data-i="Crop"></i>调整构图</button></div>
     <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
     <button id="upload">
@@ -52,6 +52,11 @@
      <i data-i="RefreshCw" hidden id="swap"></i>
     </button>
     <div class="row" id="backOptions" hidden><small id="backMode"></small><button id="autoBack" class="accent">恢复自动排版</button></div>
+    <div id="discOptions" hidden>
+      <div class="row"><small id="discMode"></small><button id="autoDisc" class="accent">恢复沿用封面</button></div>
+      <button id="disc42" class="outline" type="button" aria-pressed="false">Ø42 mm 无中心孔</button>
+      <small>仅改变盘片尺寸和中心孔；底板及挂孔保持当前参数。</small>
+    </div>
    </section>
    <section>
     <div class="row"><h3>成品尺寸 <em>mm</em></h3><button id="customize" class="accent"><i data-i="SlidersHorizontal"></i>工厂参数</button></div>
@@ -59,7 +64,7 @@
      <button data-size="50">60 × 50</button><button data-size="60" aria-pressed="true">70 × 60</button><button data-size="70">80 × 70</button>
     </div>
     <small id="spec"></small>
-    <label for="title">唱片标题 <em>选填</em></label>
+    <label for="title"><span id="titleLabel">唱片标题</span> <em>选填</em></label>
     <div class="entry"><input type="text" id="title" maxlength="20" placeholder="留空则不添加文字" autocomplete="off"><span id="length"></span></div>
    </section>
    <section id="quality">
@@ -79,11 +84,11 @@
   <h3>1　上传一张原图</h3>
   <p>上传插画或照片，系统会自动适配底板与圆盘。可拖入或粘贴图片。请使用有权制作的原图，宣传海报上的文字和背景也会一起印出。刷新后本次设计会清空。</p>
   <h3>2　核对两个零件</h3>
-  <p>默认底板双面外印，圆盘只印正面，白墨打底，固定粘贴。封底自动沿用封面画面，也可单独换图。珠链、反光和阴影仅作展示。拆件视图可单独检查图案，生产排版展示出血与刀线。点击调整构图避开孔位，透明区域会以取色铺底。固定左侧深色装饰条和条纹参与印刷。</p>
+  <p>默认底板双面外印，圆盘只印正面，白墨打底，固定粘贴。封底和盘片可沿用封面，也可单独换图和调整构图。盘片可选 Ø42 mm 无孔，不会更改底板尺寸。珠链、反光和阴影仅作展示。拆件视图可单独检查图案，生产排版展示出血与刀线。点击调整构图避开孔位，透明区域会以取色铺底。固定左侧深色装饰条和条纹参与印刷。</p>
   <h3>3　AI 作图</h3>
   <p>可以复制提示词到 ChatGPT，生成后粘贴图片。用本机服务启动时可直接调用 OpenAI API。发送前会显示内容和计费提醒。单独上传封底后，换封面不会覆盖封底。</p>
   <h3>4　确认后交厂打样</h3>
-  <p>核对工厂参数，确认校样后下载 ZIP。请先让工厂复核工艺、板厚、刀线、白墨和粘接方式。当前不含活动抽拉结构、背印镜像、CMYK 转换或专色通道。若工厂有指定刀模，请按其规范重新制版。</p>
+  <p>核对工厂参数，确认校样后下载 ZIP。请先让工厂复核工艺、板厚、刀线、白墨和粘接方式。当前不含活动抽拉结构、背印镜像、CMYK 转换或专色通道。旧成品的 CMYK 或镜像正字稿不能用此 RGB 包直接替代。若工厂有指定刀模，请按其规范重新制版。</p>
   <button class="outline" id="demo">载入示例设计</button>
  </section>
  <section id="crop" hidden>
@@ -102,7 +107,7 @@
   </form>
  </section>
  <section id="art" hidden>
-  <div class="row" id="targets"><button data-target="front" aria-pressed="true">生成封面</button><button data-target="back">生成封底</button></div>
+  <div class="row" id="targets"><button data-target="front" aria-pressed="true">生成封面</button><button data-target="back">生成封底</button><button data-target="disc">生成盘片</button></div>
   <label for="prompt">画面描述</label>
   <textarea id="prompt" maxlength="1800" placeholder="例如，暮色海岸，橙红云层，复古唱片插画"></textarea>
   <small id="promptRule"></small>
@@ -127,6 +132,7 @@
  <section id="proof" hidden>
   <img id="proofImage" alt="含实际尺寸、孔位、工艺与刀线的校样">
   <img id="backProof" alt="封底校样，左右翻面、右上挂孔" hidden>
+  <img id="discProof" alt="CD 盘片独立校样，生产以主拼版 B 位为准">
   <div id="notes"></div>
   <label class="consent"><input id="accept" type="checkbox">我已核对构图、孔位和尺寸，确认交厂打样</label>
   <button class="primary" id="export" disabled><i data-i="Download"></i>下载生产包 ZIP</button>

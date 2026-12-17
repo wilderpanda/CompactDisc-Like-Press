@@ -12,7 +12,7 @@ function outline(c,t,b=0){
   if(t.id==='A') c.roundRect(-b,-b,t.w+2*b,t.h+2*b,Math.max(0,2.5+b));
   else c.arc(t.cx,t.cy,t.cx+b,0,TAU);
   c.closePath();
-  if(t.r>b){
+  if(t.r>0&&t.r>b){
     c.moveTo(t.cx+t.r-b,t.cy);c.arc(t.cx,t.cy,t.r-b,0,TAU);c.closePath();
   }
 }
@@ -26,11 +26,12 @@ function label(c,text,x,y,size,color,align='center',weight=600,max=Infinity){
   c.font=weight+' '+size+'px Arial, "PingFang SC", sans-serif';
   if(isFinite(max)) c.fillText(text,x,y,max);else c.fillText(text,x,y);
 }
-// A single crop in assembled coordinates keeps the picture registered on both parts.
+// By default B shares the cover crop. A separate disc image/crop paints in B-local coordinates.
 function paint(c,s,t,b=0,white=false){
   c.save();
   outline(c,t,b);c.clip('evenodd');
-  const p=s.p,g=geometry(p),a=placement(s),d=p.disc;
+  const p=s.p,g=geometry(p),d=p.disc,independent=t.id==='B'&&(s.discDesign||discIndependent(s));
+  const src=s.discDesign?s:independent?discSource(s):s,a=white?null:placement(src),title=t.id==='B'?(s.discTitle??s.title):s.title;
   if(white){
     c.fillStyle='#fff';c.fillRect(-b,-b,t.w+2*b,t.h+2*b);
     c.restore();return;
@@ -38,10 +39,10 @@ function paint(c,s,t,b=0,white=false){
   if(s.rear){
     coverBack(c,s,a);c.restore();return;
   }
-  if(t.id==='B') c.translate(d/2-g.mountX,d/2-g.mountY);
-  c.fillStyle=s.bg;c.fillRect(-4,-4,p.h+18,p.h+8);
+  if(t.id==='B'&&!independent)c.translate(d/2-g.mountX,d/2-g.mountY);
+  c.fillStyle=src.bg;c.fillRect(-4,-4,(independent?d:p.h+10)+8,(independent?d:p.h)+8);
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-  c.drawImage(s.img,a.x,a.y,a.w,a.h);
+  c.drawImage(src.img,a.x,a.y,a.w,a.h);
   if(t.id==='A'){
     c.fillStyle='#101022';c.fillRect(-4,-4,14,p.h+8);
     c.fillStyle='#ffffff70';c.fillRect(9.55,-4,.13,p.h+8);
@@ -53,13 +54,13 @@ function paint(c,s,t,b=0,white=false){
       c.save();c.translate(4.9,p.h/2);c.rotate(-Math.PI/2);
       label(c,s.title.trim(),0,0,2.65,'#fff','center',800,p.h-24);c.restore();
     }
-  } else if(s.title.trim()){
-    c.translate(g.mountX,g.mountY);
+  } else if(title.trim()){
+    c.translate(independent?d/2:g.mountX,independent?d/2:g.mountY);
     const y=d*.271;
     c.fillStyle=gradient(c,0,d*.14,0,d*.49,[[0,'#07061c00'],[.55,'#07061c66'],[1,'#07061c22']]);
     c.fillRect(-d/2,d*.14,d,d*.36);
     c.save();c.transform(1,0,-.13,1,0,0);
-    label(c,s.title.trim(),y*.13,y,d*.092,'white','center',900,d*.63);
+    label(c,title.trim(),y*.13,y,d*.092,'white','center',900,d*.63);
     c.restore();
     c.fillStyle='white';c.fillRect(-d*.22,y+d*.066,d*.44,.19);
     for(let i=0;i<3;i++){circle(c,(i-1)*1.15,y+d*.096,.27);c.fill()}
@@ -84,13 +85,13 @@ function relief(c,s,t,depth){
     for(let n=0;n<2;n++)for(const [pos,color] of [[0,'#fff0'],[.17,'#fff0'],[.21,'#48edff1a'],[.28,'#fffffb39'],[.33,'#ff92e026'],[.49,'#fff0'],[.8,'#fff0'],[.88,'#ffffff21'],[1,'#fff0']])
       light.addColorStop((n+pos)/2,color);
     c.fillStyle=light;c.fillRect(0,0,t.w,t.h);
-    for(const r of [t.r+.6,t.r+1.05,t.w/2-1.25,t.w/2-1.55]){
+    for(const r of [...(t.r>0?[t.r+.6,t.r+1.05]:[]),t.w/2-1.25,t.w/2-1.55]){
       circle(c,t.cx,t.cy,r);c.strokeStyle='#fff6';c.lineWidth=.1;c.stroke();
     }
   }
   outline(c,t);
   c.strokeStyle='#fff8';c.lineWidth=.52;c.stroke();
-  circle(c,t.cx,t.cy,t.r+.07);c.strokeStyle='#1828479a';c.lineWidth=.32;c.stroke();
+  if(t.r>0){circle(c,t.cx,t.cy,t.r+.07);c.strokeStyle='#1828479a';c.lineWidth=.32;c.stroke();}
   c.restore();
 }
 function chain(c){
@@ -117,7 +118,14 @@ function chain(c){
   }
   c.restore();
 }
+function discPreview(s,withLabel=false){
+  const t=geometry(s.p).disc,k=1150/(t.w+16),out=canvas(1150,k*(t.h+(withLabel?25:19))),c=out.getContext('2d');
+  c.scale(k,k);c.translate(8,7);relief(c,s,t,s.p.thick);
+  if(withLabel)label(c,'B   CD 盘片   Ø'+t.w+' mm'+(t.r?'':' · 无中心孔'),t.w/2,t.h+10,2.6,'#37364a');
+  return out;
+}
 function mock(s){
+  if(s.discFace)return discPreview(s);
   const p=s.p,g=sheetFor(s),w=g.plate.w,k=1600/(w+23);
   const out=canvas(1600,k*(p.h+36)),c=out.getContext('2d');
   c.scale(k,k);c.translate(10,25);c.translate(w/2,p.h/2);c.rotate(-.105);c.translate(-w/2,-p.h/2);
@@ -132,6 +140,7 @@ function mock(s){
   return out;
 }
 function parts(s){
+  if(s.discFace)return discPreview(s,true);
   if(s.rear){
     const t=sheetFor(s).plate,k=1100/(t.w+16),out=canvas(1100,(t.h+25)*k),c=out.getContext('2d');
     c.scale(k,k);c.translate(8,7);relief(c,s,t,s.p.thick);
@@ -171,7 +180,7 @@ function layout(s,proof=false){
   c.scale(k,k);c.fillStyle='white';c.fillRect(0,0,g.w+26,h);
   c.translate(13,proof?31:19);
   if(proof){
-    label(c,'DiscPress    /    仿 CD 亚克力挂件     ·     '+(s.rear?'封底校样':'正面校样'),0,-22,4,'#222134','left');
+    label(c,'DiscPress    /    仿 CD 亚克力挂件     ·     '+(s.discFace?'CD 盘片校样':s.rear?'封底校样':'正面校样'),0,-22,4,'#222134','left');
     label(c,'仅供核对，禁止印刷',g.w,-22,2.6,'#a0382d','right');
   }
   if(s.rear){
@@ -188,29 +197,31 @@ function layout(s,proof=false){
     outline(c,t);c.strokeStyle='#ff00ab';c.lineWidth=.26;c.stroke();
     outline(c,t,-2);c.strokeStyle='#22f1ee';c.setLineDash([1,.65]);c.lineWidth=.22;c.stroke();
     c.restore();
-    label(c,(a?'挂孔 Ø'+p.hole+'   ('+t.cx+', 5)':'中心孔 Ø'+p.bore+'   居中')+' mm',t.x+t.w/2,g.h+6,2.55,'#55546a');
+    label(c,a?'挂孔 Ø'+p.hole+'   ('+t.cx+', 5) mm':p.bore?'中心孔 Ø'+p.bore+' mm   居中':'无中心孔',t.x+t.w/2,g.h+6,2.55,'#55546a');
   }
   label(c,'━   刀线',g.w*.19,g.h+15,2.65,'#be0078');
   label(c,'┄   安全区 2 mm',g.w*.47,g.h+15,2.65,'#007c89');
   label(c,'出血 '+p.bleed+' mm   /   '+p.dpi+' PPI',g.w*.8,g.h+15,2.65,'#54546a');
   if(proof){
-    label(c,'拼版 '+g.w+' × '+g.h+' mm    ·    两片各厚 '+p.thick+' mm    ·    '+(s.rear?'背面':'正面')+' UV / 白墨内缩 '+p.choke+' mm    ·    '+(s.rear?'挂孔在右上，不再镜像':'圆盘贴合中心 ('+g.mountX+', '+g.mountY+') mm'),g.w/2,g.h+27,2.55,'#303049','center',500,g.w);
+    const context=s.discFace?'独立盘片校样，生产按主拼版 B 位输出':s.rear?'挂孔在右上，不再镜像':'圆盘贴合中心 ('+g.mountX+', '+g.mountY+') mm';
+    label(c,'拼版 '+g.w+' × '+g.h+' mm · '+(s.discFace?'盘片厚 ':'两片各厚 ')+p.thick+' mm · '+(s.rear?'背面':'正面')+' UV / 白墨内缩 '+p.choke+' mm · '+context,g.w/2,g.h+27,2.55,'#303049','center',500,g.w);
   }
   return out;
 }
 function cropView(c,s){
-  const g=sheetFor(s),t=g.plate,k=Math.min(c.canvas.width/(t.w+8),c.canvas.height/(t.h+8));
+  const g=sheetFor(s),t=s.discFace?g.disc:g.plate,k=Math.min(c.canvas.width/(t.w+8),c.canvas.height/(t.h+8));
   c.clearRect(0,0,c.canvas.width,c.canvas.height);
   c.save();c.translate((c.canvas.width-k*t.w)/2,(c.canvas.height-k*t.h)/2);c.scale(k,k);
   paint(c,s,t);
-  if(s.rear){
+  if(s.rear||s.discFace){
     outline(c,t,-2);c.setLineDash([1,.7]);c.strokeStyle='#fff';c.lineWidth=.25;c.stroke();
     c.restore();return k;
   }
-  c.translate(g.mountX-s.p.disc/2,g.mountY-s.p.disc/2);paint(c,s,g.disc);
+  c.translate(g.mountX-s.p.disc/2,g.mountY-s.p.disc/2);
+  if(!discIndependent(s))paint(c,s,g.disc);
   outline(c,g.disc);c.strokeStyle='#14142688';c.lineWidth=.4;c.stroke();
   outline(c,g.disc,-2);c.setLineDash([1,.7]);c.strokeStyle='#fff';c.lineWidth=.25;c.stroke();
-  circle(c,g.disc.cx,g.disc.cy,g.disc.r);c.fillStyle='#111323bb';c.fill();
+  if(g.disc.r>0){circle(c,g.disc.cx,g.disc.cy,g.disc.r);c.fillStyle='#111323bb';c.fill();}
   c.restore();
   return k;
 }

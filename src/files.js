@@ -106,7 +106,7 @@ function production(s,white){
 }
 function job(s,rgb){
   const p=s.p,g=geometry(p),q=preflight(s);
-  const rear=rearState(s);
+  const rear=rearState(s),disc=discSource(s);
   return {format:'DiscPress/1.1',created:new Date().toISOString(),sample:s.demo,
     unit:'mm',origin:'top-left; x right, y down',title:s.title.trim(),factory:p,
     print:{width:g.w,height:g.h,pixelWidth:rgb.width,pixelHeight:rgb.height,space:'sRGB',side:'front',mirror:false,
@@ -115,6 +115,8 @@ function job(s,rgb){
       parts:sheetFor(rear).parts,source:[rear.img.width,rear.img.height],crop:rear.crop,effectivePPI:q.rear.ppi,
       pixelWidth:rgb.width,pixelHeight:rgb.height,background:rear.bg}:null,
     assembly:{type:'fixed',discCenterFromPlate:[g.mountX,g.mountY],sets:1},
+    discDesign:{side:'front',part:'B',diameter:p.disc,centerHole:p.bore||null,mode:s.discArt?'custom-art':s.discCrop?'linked-art-custom-crop':'linked-cover',
+      title:disc.title.trim(),source:[disc.img.width,disc.img.height],crop:disc.crop,effectivePPI:q.disc?.ppi??q.ppi,background:disc.bg},
     image:{width:s.img.width,height:s.img.height,effectivePPI:q.ppi,crop:s.crop,background:s.bg},
     warnings:q.warnings};
 }
@@ -128,8 +130,8 @@ function order(s,meta){
     '01  零件与装配',
     '透明亚克力，两件各厚 '+p.thick+'，名义叠厚 '+2*p.thick+'（不含胶层），另配适配挂孔的珠链一条。',
     'A 底板  '+g.plate.w+' × '+p.h+'，圆角 R2.5，左上挂孔 Ø'+p.hole+'，孔心相对底板 (5, 5)。',
-    'B 圆盘  Ø'+p.disc+'，中心孔 Ø'+p.bore+'。两孔均为贯穿各自单件的孔。',
-    'B 正面朝外，固定粘贴于 A 正面，圆心相对 A 左上角 ('+g.mountX+', '+g.mountY+')。按校样对齐，孔内勿溢胶。无抽拉结构。',
+    'B 圆盘  Ø'+p.disc+'，'+(p.bore?'中心孔 Ø'+p.bore+'（只贯穿 B）':'无中心孔')+'。A、B 不共用孔位。',
+    'B 正面朝外，固定粘贴于 A 正面，圆心相对 A 左上角 ('+g.mountX+', '+g.mountY+')。按校样对齐。'+(p.bore?'孔内勿溢胶。':'')+'无抽拉结构。',
     '',
     '02  印刷与切割',
     '整版 '+g.w+' × '+g.h+'，'+meta.print.pixelWidth+' × '+meta.print.pixelHeight+' px，'+p.dpi+' PPI，RGB 8 bit，按 sRGB 解释。',
@@ -147,7 +149,7 @@ function order(s,meta){
     '05_PROOF.png 为标注校样，06_MOCKUP.png 为模拟图，均禁止印刷。珠链、反光、投影不参与印刷。',
     ...(s.duplex?['09_BACK_COLOR.png 与 10_BACK_WHITE.png 为封底彩印与白墨，11_BACK.psd 为替代分层稿。12_BACK_PROOF.png 为背面校样。',
       '13_FRONT_FLAT.png、14_BACK_FLAT.png 为成品平面图，无出血，仅供展示，禁止当作生产稿。封底有效精度 '+meta.back.effectivePPI+' PPI。']:[]),
-    '封面原图有效精度 '+meta.image.effectivePPI+' PPI。'+meta.warnings.join(' '),
+    '封面原图有效精度 '+meta.image.effectivePPI+' PPI；B 盘片 '+meta.discDesign.effectivePPI+' PPI（'+(s.discArt?'独立盘片图':s.discCrop?'封面原图、盘片独立构图':'从封面自动对位')+'）。'+meta.warnings.join(' '),
     '通用试制参数，不代表特定工厂已确认接单。'
   ].join('\r\n');
 }
