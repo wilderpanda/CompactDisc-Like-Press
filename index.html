@@ -4,14 +4,14 @@
 </style></head><body>
 <header><div class="brand"><span class="mark" aria-hidden="true"></span><b>DiscPress</b><span class="version">V1.2</span></div><span class="header-note">INDEPENDENT ARTWORK / PRINT STUDIO</span><div class="row"><button id="demoBtn" class="tiny">载入成品示例</button><button id="guideBtn" class="tiny">制作指南</button><button id="aiBtn" class="primary">AI 作图</button></div></header>
 <main class="workspace">
-<aside class="panel left"><section class="section"><div class="eyebrow">01 / ARTWORK</div><div class="section-title"><h2>设计素材</h2><small id="count">0 / 3</small></div><div class="parts" id="parts"></div><p class="notice">三张独立图片，统一风格而不共享构图。</p></section>
-<section class="section"><div class="eyebrow">02 / GEOMETRY</div><div class="section-title"><h2>成品尺寸</h2><button class="tiny" id="resetSize">恢复默认</button></div><h3>底板尺寸（mm）</h3><div class="chips" id="platePresets"><button data-plate="50">50 × 50</button><button data-plate="60">60 × 60</button><button data-plate="70">70 × 70</button><button data-plate="80">80 × 80</button></div><div class="two"><label>自定义宽<input type="number" id="w" min="35" max="90" step=".1" value="50"></label><label>自定义高<input type="number" id="h" min="35" max="90" step=".1" value="50"></label></div><div class="field"><h3>盘片直径（mm）</h3><div class="chips" id="discPresets"><button data-disc="35">Ø35</button><button data-disc="42">Ø42</button><button data-disc="50">Ø50</button><button data-disc="60">Ø60</button></div><label>自定义直径<input type="number" id="d" min="25" max="85" step=".1" value="42"></label></div><small>默认 50 × 50 mm / Ø42 mm。盘片无中心孔。</small><p id="paramStatus" class="warning" role="status"></p></section>
+<aside class="panel left"><section class="section"><div class="eyebrow">01 / ARTWORK</div><div class="section-title"><h2>设计素材</h2><small id="count">0 / 3</small></div><input type="file" id="single" hidden accept="image/png,image/jpeg,image/webp"><button class="primary" style="width:100%;margin-bottom:10px" id="quick">＋ 上传一张图，生成三件</button><div class="parts" id="parts"></div><p class="notice">点击部件单独换图或调整构图。单图模式自动生成透明书脊封面。</p></section>
+<section class="section"><div class="eyebrow">02 / GEOMETRY</div><div class="section-title"><h2>成品尺寸</h2><button class="tiny" id="resetSize">恢复默认</button></div><button class="tiny" id="sampleSize">参考款 65 × 57 · Ø45 · 孔 8</button><h3>底板尺寸（mm）</h3><div class="chips" id="platePresets"><button data-plate="50">50 × 50</button><button data-plate="60">60 × 60</button><button data-plate="70">70 × 70</button><button data-plate="80">80 × 80</button></div><div class="two"><label>自定义宽<input type="number" id="w" min="35" max="90" step=".1" value="50"></label><label>自定义高<input type="number" id="h" min="35" max="90" step=".1" value="50"></label></div><div class="field"><h3>盘片直径（mm）</h3><div class="chips" id="discPresets"><button data-disc="35">Ø35</button><button data-disc="42">Ø42</button><button data-disc="50">Ø50</button><button data-disc="60">Ø60</button></div><label>自定义直径<input type="number" id="d" min="25" max="85" step=".1" value="42"></label></div><small>中心孔设为 0 可制作实心盘。</small><div class="two field"><label>中心孔 Ø mm<input type="number" id="hub" min="0" max="24" step=".1" value="0"></label><label>书脊宽 mm<input type="number" id="spine" min="0" max="30" step=".1" value="10"></label></div><label class="check"><input type="checkbox" id="overlay">透明封面叠在盘片上方</label><small>封底翻面作底层，盘片在书脊右侧居中。整幅不透明封面会遮住盘片。</small><p id="paramStatus" class="warning" role="status"></p></section>
 <section class="section"><div class="eyebrow">03 / MANUFACTURE</div><h2>印刷参数</h2><div class="two field"><label>出血 mm<input id="bleed" type="number" min="0" max="5" step=".1" value="2"></label><label>输出精度<select id="dpi"><option value="300">300 PPI</option><option value="600" selected>600 PPI</option></select></label><label>底板圆角 mm<input id="corner" type="number" min="0" max="10" step=".1" value="0"></label><label>白墨内缩 mm<input id="choke" type="number" min="0" max="1" step=".05" value="0"></label><label>挂孔直径 mm<input id="hole" type="number" min="0" max="8" step=".1" value="0"></label><label>孔位 X mm<input id="hx" type="number" min="0" max="90" step=".1" value="5"></label><label>孔位 Y mm<input id="hy" type="number" min="0" max="90" step=".1" value="5"></label></div><small>0 mm 挂孔表示不打孔；具体刀模须交厂复核。</small></section></aside>
 <section class="stage"><div class="stagebar"><div><div class="eyebrow">DESIGN WORKSPACE</div><div id="stageTitle" class="stage-title">封面 · Artwork</div></div><div class="tabs" id="views"><button data-view="edit" class="active">独立设计</button><button data-view="mock">成品效果</button><button data-view="assembly">组合校样</button><button data-view="production">生产稿</button></div></div><div class="canvas-zone" id="zone"><div class="canvas-wrap"><canvas id="preview" width="1000" height="740" aria-label="设计预览，可拖拽调整图片位置"></canvas><div id="canvasInfo" class="canvas-info"></div></div></div><div class="stagefoot"><span id="hint">在画布中拖拽调整构图</span><div class="row"><label class="check" id="cutControl"><input id="showCut" type="checkbox" checked>显示刀线</label><select id="mockMode" aria-label="成品展示方式" hidden style="width:auto;font-size:12px"><option value="all">正反面展示</option><option value="front">正面成品</option><option value="back">背面成品</option><option value="parts">三面拆件</option></select><button class="tiny" id="saveFlat">下载当前平面图</button><button class="primary" id="saveMock" hidden>下载成品效果图</button></div></div></section>
-<aside class="panel right"><section class="section"><div class="eyebrow">04 / COMPOSITION</div><div class="section-title"><h2 id="editTitle">封面编辑</h2><button id="resetCrop" class="tiny">重置构图</button></div><input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="upload" id="upload"><strong id="uploadLabel">上传封面图片</strong><small>点击 / 拖入 / 粘贴 · PNG JPG WebP</small></button><small id="imageInfo">尚未上传素材</small><div class="field"><label>适配方式<select id="fit"><option value="cover">铺满画布</option><option value="contain">保留全图</option></select></label></div><div id="ranges"></div><div class="field"><label>独立标题（可选）<input type="text" id="title" maxlength="60" placeholder="输入标题或留空"></label><div class="row space"><label>标题颜色</label><input type="color" id="ink" value="#ffffff"></div></div><label class="check"><input id="mirror" type="checkbox">镜像画面，标题正读</label><small>原图内合成的文字也会镜像，正字请使用无字底图。</small><div class="row" style="margin-top:8px"><button id="clear" class="tiny">移除当前图片</button></div></section>
+<aside class="panel right"><section class="section"><div class="eyebrow">04 / COMPOSITION</div><div class="section-title"><h2 id="editTitle">封面编辑</h2><button id="resetCrop" class="tiny">重置构图</button></div><input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="upload" id="upload"><strong id="uploadLabel">上传封面图片</strong><small>点击 / 拖入 / 粘贴 · PNG JPG WebP</small></button><small id="imageInfo">尚未上传素材</small><div class="field"><label>适配方式<select id="fit"><option value="cover">铺满画布</option><option value="contain">保留全图</option></select></label></div><label id="stripRow" class="check"><input type="checkbox" id="strip">仅保留书脊图案</label><label>旋转角度 <output id="degrees"></output><input type="range" id="rotation" min="-180" max="180" value="0"></label><div id="ranges"></div><div class="field"><label>独立标题（可选）<input type="text" id="title" maxlength="60" placeholder="输入标题或留空"></label><div class="row space"><label>标题颜色</label><input type="color" id="ink" value="#ffffff"></div></div><label class="check"><input id="mirror" type="checkbox">镜像画面，标题正读</label><small>原图内合成的文字也会镜像，正字请使用无字底图。</small><div class="row" style="margin-top:8px"><button id="clear" class="tiny">移除当前图片</button></div></section>
 <section class="section"><div class="eyebrow">05 / SILHOUETTE</div><h2>封底剪影</h2><p class="muted" style="margin:6px 0">从透明封底或独立透明遮罩提取剪影，不自动抠图。</p><canvas id="sil" class="silcanvas" width="260" height="160"></canvas><label class="field">替换剪影素材<input id="silfile" type="file" accept="image/png,image/webp" class="file"></label><div class="row"><button class="tiny" id="clearSil">恢复封底剪影</button><button class="tiny" id="saveSil">下载</button></div></section>
 <section><div class="eyebrow">06 / EXPORT</div><h2>生产交付</h2><div id="quality" class="status" role="status"></div><label class="check"><input id="confirm" type="checkbox">已核对三面、尺寸及工艺</label><button id="export" class="primary" disabled>导出生产包 ZIP</button><p class="footer-note" style="margin-top:9px">RGB 分层 PSD · PNG · SVG 刀线 · 剪影 · 校样 · 工单</p><p id="status" class="status" role="status"></p></section></aside></main>
-<dialog id="guide"><div class="row space"><h2>制作指南</h2><button data-close>关闭</button></div><p>1. 分别上传封面、封底、CD盘片，调整构图和文字。</p><p>2. 设置底板宽高、盘片直径、出血与孔位。盘片默认无孔，50 × 50 mm 与 Ø42 mm 为可改预设。</p><p>3. 切换「成品效果」查看亚克力立体展示图，可单独下载高清 PNG；组合校样与生产稿用于核对尺寸。导出前确认三张图片。PNG/PSD 为替代交付，不能重复印刷；镜像备选也不可叠印。</p><p>4. 生产包为 RGB 像素图层与毫米级矢量刀线，不含工厂 ICC CMYK、专色通道或真实刀补。实际板厚、胶层、孔位、出血及印刷方式请工厂核准后再量产。</p><p>所有上传和制版均在浏览器内完成，刷新会清空当前设计。</p></dialog>
+<dialog id="guide"><div class="row space"><h2>制作指南</h2><button data-close>关闭</button></div><p>1. 点击「上传一张图，生成三件」快速套版，或分别上传封面、封底、CD盘片，调整构图和文字。</p><p>2. 设置底板宽高、盘片直径、出血与孔位。盘片默认无孔，50 × 50 mm 与 Ø42 mm 为可改预设。</p><p>3. 切换「成品效果」查看亚克力立体展示图，可单独下载高清 PNG；组合校样与生产稿用于核对尺寸。导出前确认三张图片。PNG/PSD 为替代交付，不能重复印刷；镜像备选也不可叠印。</p><p>4. 生产包为 RGB 像素图层与毫米级矢量刀线，不含工厂 ICC CMYK、专色通道或真实刀补。实际板厚、胶层、孔位、出血及印刷方式请工厂核准后再量产。</p><p>所有上传和制版均在浏览器内完成，刷新会清空当前设计。</p></dialog>
 <dialog id="aiDialog"><div class="row space"><h2>AI 作图 · <span id="aiFace"></span></h2><button data-close>关闭</button></div><p class="muted">GitHub Pages 不存储 API 密钥。使用 ChatGPT 生成独立设计图，复制或下载后回到本页上传；三个素材不会互相覆盖。</p><textarea id="aiPrompt"></textarea><div class="row"><button id="copyPrompt" class="primary">复制提示词</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">打开 ChatGPT ↗</a><button id="aiImport">导入当前面</button></div><p id="aiStatus" class="status"></p></dialog>
 <script>// Minimal binary writers for our bounded, RGB 8-bit, two-part jobs.
 // All numbers are big endian except the ZIP headers.
@@ -114,7 +114,7 @@ function psd(rgb,mask,p,g,cut){
 
 'use strict';
 const $=id=>document.getElementById(id);
-const ids=['w','h','d','bleed','dpi','corner','choke','hole','hx','hy'];
+const ids=['w','h','d','hub','spine','bleed','dpi','corner','choke','hole','hx','hy'];
 const names={front:'封面',back:'封底',disc:'CD盘片'};
 const faces=Object.keys(names),designs=Object.fromEntries(faces.map(id=>[id,{image:null,file:'',z:1,x:0,y:0,text:'',ink:'#ffffff',fit:'cover',mirror:false,serial:0}]));
 let active='front',view='edit',silImage=null,silSerial=0,busy=false,frame=0,drag=null;
@@ -130,13 +130,14 @@ function validate(p){
  if(p.corner>0&&x<p.corner&&y<p.corner&&Math.hypot(p.corner-x,p.corner-y)+r>p.corner)return '挂孔与圆角相交或过近。';}
  return '';
 }
-function dims(id,p,mirror=false){const disc=id==='disc';return {w:disc?p.d:p.w,h:disc?p.d:p.h,r:disc?0:p.hole/2,hx:(id==='back')!==mirror?p.w-p.hx:p.hx,hy:p.hy,corner:disc?p.d/2:p.corner,disc}}
-function path(c,t,b=0){c.beginPath();if(t.disc){c.arc(t.w/2,t.h/2,t.w/2+b,0,2*Math.PI)}else{c.roundRect(-b,-b,t.w+2*b,t.h+2*b,Math.max(0,t.corner+b))}c.closePath();if(t.r-b>0){c.moveTo(t.hx+t.r-b,t.hy);c.arc(t.hx,t.hy,t.r-b,0,2*Math.PI);c.closePath()}}
+function dims(id,p,mirror=false){const disc=id==='disc';return {w:disc?p.d:p.w,h:disc?p.d:p.h,r:disc?p.hub/2:p.hole/2,hx:disc?p.d/2:(id==='back')!==mirror?p.w-p.hx:p.hx,hy:disc?p.d/2:p.hy,corner:disc?p.d/2:p.corner,disc}}
+function path(c,t,b=0){c.beginPath();if(t.disc){c.arc(t.w/2,t.h/2,t.w/2+b,0,2*Math.PI)}else{c.roundRect(-b,-b,t.w+2*b,t.h+2*b,Math.max(0,t.corner+b))}c.closePath();if(t.r>0&&t.r-b>0){c.moveTo(t.hx+t.r-b,t.hy);c.arc(t.hx,t.hy,t.r-b,0,2*Math.PI);c.closePath()}}
 function artPlacement(im,t,a,b){const w=t.w+2*b,h=t.h+2*b,k=(a.fit==='contain'?Math.min(w/im.width,h/im.height):Math.max(w/im.width,h/im.height))*a.z;return {w:im.width*k,h:im.height*k,x:t.w/2+t.w*a.x/100,y:t.h/2+t.h*a.y/100,k}}
 function paint(c,id,p,b=0,mode='color',mirror=designs[id].mirror,override=null,fitBleed=p.bleed){
  const a=designs[id],t=dims(id,p,mirror),im=override||a.image;c.save();path(c,t,b);c.clip('evenodd');
- if(im){const q=artPlacement(im,t,override?{fit:'contain',z:1,x:0,y:0}:a,fitBleed);c.save();c.translate(q.x,q.y);if(mirror)c.scale(-1,1);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,-q.w/2,-q.h/2,q.w,q.h);c.restore()}
- if(!override&&a.text&&mode!=='sil'){c.fillStyle=a.ink;c.font='700 '+Math.max(1.3,t.h*.075)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(a.text,t.w/2,t.h*.83,t.w*.83)}
+ if(!override&&id==='front'&&a.strip){c.beginPath();c.rect(-b,-b,p.spine+b,t.h+2*b);c.clip()}
+ if(im){const q=artPlacement(im,t,override?{fit:'contain',z:1,x:0,y:0}:a,fitBleed);c.save();c.translate(q.x,q.y);if(!override)c.rotate((a.rotation||0)*Math.PI/180);if(mirror)c.scale(-1,1);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,-q.w/2,-q.h/2,q.w,q.h);c.restore()}
+ if(!override&&a.text&&mode!=='sil'){c.fillStyle=a.ink;c.font='700 '+Math.max(1.3,t.h*.075)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';if(id==='front'&&a.strip){c.translate(p.spine/2,t.h*.55);c.rotate(-Math.PI/2);c.fillText(a.text,0,0,t.h*.68)}else c.fillText(a.text,t.w/2,t.h*.83,t.w*.83)}
  c.restore();
 }
 function raster(id,p,bleed=0,mode='color',mirror=designs[id].mirror,previewScale=null){
@@ -153,7 +154,7 @@ function cutSvg(id,p,b,mirror){const t=dims(id,p,mirror),w=t.w+2*b,h=t.h+2*b;con
 function status(s){$('status').textContent=s}
 function save(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 async function decode(file){if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>30*1024*1024)throw Error('请选择 30 MB 以内的 PNG、JPG 或 WebP。');const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();if(im.width*im.height>40000000||Math.max(im.width,im.height)>12000)throw Error('图片像素过大。');return im}finally{URL.revokeObjectURL(url)}}
-async function load(file,id=active){if(!file||busy)return;const a=designs[id],serial=++a.serial;try{const image=await decode(file);if(serial!==a.serial||busy)return;Object.assign(a,{image,demo:false,file:file.name||'剪贴板图片',z:1,x:0,y:0});$('confirm').checked=false;if(id===active)syncControls();schedule();status('')}catch(e){status(e.message)}}
+async function load(file,id=active){if(!file||busy)return;const a=designs[id],serial=++a.serial;try{const image=await decode(file);if(serial!==a.serial||busy)return;Object.assign(a,{image,strip:false,rotation:0,demo:false,file:file.name||'剪贴板图片',z:1,x:0,y:0});$('confirm').checked=false;if(id===active)syncControls();schedule();status('')}catch(e){status(e.message)}}
 function schedule(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;draw()})}
 function text(c,s,x,y,size=14,color='#686e64',align='center'){c.fillStyle=color;c.font=size+'px system-ui,sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y)}
 function checker(c,w,h,k=12){c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#e2e3dc';for(let y=0;y<h;y+=k)for(let x=0;x<w;x+=k)if((x/k+y/k)%2===0)c.fillRect(x,y,k,k)}
@@ -186,10 +187,19 @@ function mockRelief(c,id,p,depth=2){
  path(c,t);c.lineWidth=.28;c.strokeStyle='#fff9';c.stroke();c.restore();
  path(c,t);c.lineWidth=.1;c.strokeStyle='#6a7b7a88';c.stroke();
 }
+function discLeft(p){return (p.w-p.d+Math.min(p.spine,p.w-p.d))/2}
+function layered(c,p,realistic){
+ c.save();c.translate(p.w,0);c.scale(-1,1);
+ if(realistic)mockRelief(c,'back',p);else paint(c,'back',p);
+ c.restore();c.save();c.translate(discLeft(p),(p.h-p.d)/2);
+ if(realistic)mockRelief(c,'disc',p);else paint(c,'disc',p);
+ c.restore();paint(c,'front',p);
+}
 function mockObject(c,id,p,cx,cy,k,angle,assembled=false){
  const t=dims(id,p,designs[id].mirror);c.save();c.translate(cx,cy);c.rotate(angle);c.scale(k,k*.94);c.translate(-t.w/2,-t.h/2);
- mockRelief(c,id,p);
- if(assembled){c.save();c.translate((p.w-p.d)/2,(p.h-p.d)/2);mockRelief(c,'disc',p);c.restore()}
+ if(assembled&&$('overlay').checked)layered(c,p,true);
+ else mockRelief(c,id,p);
+ if(assembled&&!$('overlay').checked){c.save();c.translate((p.w-p.d)/2,(p.h-p.d)/2);mockRelief(c,'disc',p);c.restore()}
  if(id!=='disc')mockBeads(c,t);c.restore();
 }
 function mockup(p,mode='all',resolution=2){
@@ -228,7 +238,10 @@ function draw(){const p=params(),err=validate(p),c=$('preview').getContext('2d')
  let t=dims(active,p,designs[active].mirror),bleed=view==='production'?p.bleed:0,k;
  if(view==='mock'){c.drawImage(mockup(p,$('mockMode').value,1),0,0,cv.width,cv.height);$('canvasInfo').textContent='成品展示 / 2000 × 1480 px PNG / 2 mm 模拟厚度';}
  else if(view==='assembly'){k=Math.min(400/p.w,570/p.h);const x=70+(400-p.w*k)/2,y=(cv.height-p.h*k)/2;
- previewPart(c,'front',p,x,y,k,0,$('showCut').checked);previewPart(c,'disc',p,x+(p.w-p.d)*k/2,y+(p.h-p.d)*k/2,k,0,$('showCut').checked);previewPart(c,'back',p,530+(400-p.w*k)/2,y,k,0,$('showCut').checked);text(c,'正面组合',270,y+p.h*k+35,18);text(c,'封底',730,y+p.h*k+35,18);
+ if($('overlay').checked){
+ c.save();c.translate(x,y);c.scale(k,k);layered(c,p,false);
+ if($('showCut').checked){c.lineWidth=.15;c.strokeStyle='#ff00a8';path(c,dims('front',p,designs.front.mirror));c.stroke();c.translate(discLeft(p),(p.h-p.d)/2);path(c,dims('disc',p));c.stroke()}c.restore();
+ }else{previewPart(c,'front',p,x,y,k,0,$('showCut').checked);previewPart(c,'disc',p,x+(p.w-p.d)*k/2,y+(p.h-p.d)*k/2,k,0,$('showCut').checked);}previewPart(c,'back',p,530+(400-p.w*k)/2,y,k,0,$('showCut').checked);text(c,'正面组合',270,y+p.h*k+35,18);text(c,'封底',730,y+p.h*k+35,18);
  $('canvasInfo').textContent=p.w+' × '+p.h+' mm  /  Ø'+p.d+' mm';}
  else{k=Math.min(800/(t.w+2*bleed),580/(t.h+2*bleed));previewPart(c,active,p,(cv.width-t.w*k)/2,(cv.height-t.h*k)/2,k,bleed,$('showCut').checked);$('canvasInfo').textContent=(active==='disc'?'Ø'+p.d+' mm':p.w+' × '+p.h+' mm')+'  /  '+Math.round((t.w+2*bleed)*p.dpi/25.4)+' × '+Math.round((t.h+2*bleed)*p.dpi/25.4)+' px'+(bleed?'  /  出血 '+bleed+' mm':'');}
  const sc=$('sil'),sx=sc.getContext('2d');sx.clearRect(0,0,sc.width,sc.height);
@@ -236,24 +249,46 @@ function draw(){const p=params(),err=validate(p),c=$('preview').getContext('2d')
  const missing=faces.filter(id=>!designs[id].image),warnings=faces.filter(id=>designs[id].image).map(id=>{const a=designs[id],q=artPlacement(a.image,dims(id,p,a.mirror),a,p.bleed);return names[id]+'：'+Math.floor(25.4/q.k)+' PPI'+(25.4/q.k<300?'（建议高清素材）':'')});
  $('quality').textContent=missing.length?'待上传：'+missing.map(id=>names[id]).join('、')+'\n'+warnings.join('\n'):warnings.join('\n');$('export').disabled=busy||!!missing.length||!$('confirm').checked;
 }
-function syncControls(){const a=designs[active];$('editTitle').textContent=names[active]+'编辑';$('uploadLabel').textContent=(a.image?'替换':'上传')+names[active]+'图片';$('imageInfo').textContent=a.image?a.image.width+' × '+a.image.height+' px · '+a.file:'尚未上传素材';for(const k of ['fit','ink'])$(k).value=a[k];$('title').value=a.text;$('mirror').checked=a.mirror;for(const k of ['z','x','y']){$(k).value=a[k];$('out-'+k).textContent=k==='z'?Math.round(a.z*100)+'%':a[k]+'%'}}
+function syncControls(){const a=designs[active];
+ $('stripRow').style.display=active==='front'?'flex':'none';$('strip').checked=!!a.strip;
+ $('rotation').value=a.rotation||0;$('degrees').value=$('rotation').value+'°';$('editTitle').textContent=names[active]+'编辑';$('uploadLabel').textContent=(a.image?'替换':'上传')+names[active]+'图片';$('imageInfo').textContent=a.image?a.image.width+' × '+a.image.height+' px · '+a.file:'尚未上传素材';for(const k of ['fit','ink'])$(k).value=a[k];$('title').value=a.text;$('mirror').checked=a.mirror;for(const k of ['z','x','y']){$(k).value=a[k];$('out-'+k).textContent=k==='z'?Math.round(a.z*100)+'%':a[k]+'%'}}
 function change(){if(busy)return;$('confirm').checked=false;schedule()}
 for(const id of faces){const b=document.createElement('button');b.className='part';b.id='part-'+id;b.innerHTML='<canvas class="thumb" id="thumb-'+id+'" width="48" height="48"></canvas><span style="min-width:0"><b>'+names[id]+'</b><small id="file-'+id+'">等待上传</small></span><span id="dot-'+id+'" class="dot"></span>';b.onclick=()=>{active=id;view='edit';setView();syncControls();schedule()};$('parts').append(b)}
 for(const [k,n,min,max,step] of [['z','缩放',.1,3,.01],['x','水平位置',-100,100,1],['y','垂直位置',-100,100,1]]){const el=document.createElement('div');el.className='field';el.innerHTML='<label class="range-label" for="'+k+'">'+n+'<span id="out-'+k+'"></span></label><input type="range" id="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'">';$('ranges').append(el);$(k).oninput=()=>{if(busy)return;designs[active][k]=+$(k).value;$('out-'+k).textContent=k==='z'?Math.round(+$(k).value*100)+'%':$(k).value+'%';change()}}
 for(const k of ids)$(k).oninput=change;
+$('overlay').onchange=change;
+$('strip').onchange=()=>{designs.front.strip=$('strip').checked;change()};
+$('rotation').oninput=()=>{designs[active].rotation=+$('rotation').value;$('degrees').value=$('rotation').value+'°';change()};
+$('quick').onclick=()=>$('single').click();
+$('single').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file||busy)return;
+ try{
+  const image=await decode(file);
+  if(busy||((silImage||faces.some(id=>designs[id].image||designs[id].text))&&!window.confirm('替换三件素材、标题和剪影？')))return;
+  for(const id of faces){
+   const a=designs[id];a.serial++;
+   Object.assign(a,{image,file:file.name,strip:id==='front',rotation:0,demo:false,mirror:false,fit:'cover',text:'',ink:'#ffffff',z:1,x:0,y:0});
+  }
+  ++silSerial;silImage=null;$('silfile').value='';
+  $('overlay').checked=true;if(!+$('spine').value)$('spine').value=10;
+  active='disc';view='mock';$('mockMode').value='all';setView();syncControls();change();
+  status('已生成三件。点击封面可添加竖排标题，中心孔需按工厂规格设置。')
+ }catch(err){status(err.message)}
+};
 for(const k of ['fit','ink','title','mirror'])$(k).oninput=()=>{if(busy)return;designs[active][k==='title'?'text':k]=k==='mirror'?$(k).checked:$(k).value;change()};
-$('resetCrop').onclick=()=>{if(busy)return;Object.assign(designs[active],{z:1,x:0,y:0,fit:'cover',mirror:false});syncControls();change()};
+$('resetCrop').onclick=()=>{if(busy)return;Object.assign(designs[active],{rotation:0,z:1,x:0,y:0,fit:'cover',mirror:false});syncControls();change()};
 $('clear').onclick=()=>{if(busy)return;const a=designs[active];a.serial++;a.image=null;a.file='';syncControls();change()};
-$('resetSize').onclick=()=>{if(busy)return;for(const [k,v] of Object.entries({w:50,h:50,d:42,bleed:2,dpi:600,corner:0,choke:0,hole:0,hx:5,hy:5}))$(k).value=v;change()};
+$('sampleSize').onclick=()=>{for(const [k,v] of Object.entries({w:65,h:57,d:45,hub:8,spine:10,hole:4,hx:5,hy:5,corner:1.5}))$(k).value=v;change()};
+$('resetSize').onclick=()=>{if(busy)return;for(const [k,v] of Object.entries({w:50,h:50,d:42,hub:0,spine:10,bleed:2,dpi:600,corner:0,choke:0,hole:0,hx:5,hy:5}))$(k).value=v;change()};
 document.querySelectorAll('[data-plate]').forEach(b=>b.onclick=()=>{if(busy)return;$('w').value=$('h').value=b.dataset.plate;change()});
 document.querySelectorAll('[data-disc]').forEach(b=>b.onclick=()=>{if(busy)return;$('d').value=b.dataset.disc;change()});
 function setView(){document.querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('active',b.dataset.view===view);b.setAttribute('aria-pressed',b.dataset.view===view)})}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;setView();schedule()});
 $('showCut').onchange=schedule;$('confirm').onchange=schedule;$('mockMode').onchange=schedule;
 $('demoBtn').onclick=()=>{if(busy)return;if(faces.some(id=>designs[id].image)&&!window.confirm('载入示例会替换当前三个设计，继续吗？'))return;
- for(const id of faces){const a=designs[id];++a.serial;Object.assign(a,{image:demoArtwork(id),file:'AFTERGLOW / 示例 '+names[id],demo:true,z:1,x:0,y:0,text:'',ink:'#ffffff',fit:'cover',mirror:false})}
- ++silSerial;silImage=null;$('silfile').value='';$('confirm').checked=false;active='front';view='mock';$('mockMode').value='all';setView();syncControls();schedule();status('已载入三张独立示例图。成品效果图可直接下载。')};
-$('saveMock').onclick=async()=>{const p=params(),mode=$('mockMode').value;if(busy||validate(p))return status('请先核对尺寸。');const needed=mode==='front'?['front','disc']:mode==='back'?['back']:faces;if(needed.some(id=>!designs[id].image))return status('请先上传'+needed.filter(id=>!designs[id].image).map(id=>names[id]).join('、')+'，或点击载入成品示例。');try{save(await png(mockup(p,mode,2)),'DiscPress-V1.2-MOCKUP-'+mode.toUpperCase()+'.png');status('已导出 2000 × 1480 px 成品效果图。')}catch(e){status('成品图导出失败：'+e.message)}};
+ for(const id of faces){const a=designs[id];++a.serial;Object.assign(a,{image:demoArtwork(id),file:'AFTERGLOW / 示例 '+names[id],demo:true,rotation:0,strip:false,z:1,x:0,y:0,text:'',ink:'#ffffff',fit:'cover',mirror:false})}
+ $('overlay').checked=false;++silSerial;silImage=null;$('silfile').value='';$('confirm').checked=false;active='front';view='mock';$('mockMode').value='all';setView();syncControls();schedule();status('已载入三张独立示例图。成品效果图可直接下载。')};
+$('saveMock').onclick=async()=>{const p=params(),mode=$('mockMode').value;if(busy||validate(p))return status('请先核对尺寸。');const needed=mode==='front'&&!$('overlay').checked?['front','disc']:mode==='back'?['back']:faces;if(needed.some(id=>!designs[id].image))return status('请先上传'+needed.filter(id=>!designs[id].image).map(id=>names[id]).join('、')+'，或点击载入成品示例。');try{save(await png(mockup(p,mode,2)),'DiscPress-V1.2-MOCKUP-'+mode.toUpperCase()+'.png');status('已导出 2000 × 1480 px 成品效果图。')}catch(e){status('成品图导出失败：'+e.message)}};
 $('upload').onclick=()=>$('file').click();$('file').onchange=()=>{const f=$('file').files[0];$('file').value='';$('confirm').checked=false;load(f)};
 for(const id of ['upload','zone']){const el=$(id);el.ondragover=e=>{e.preventDefault();el.classList.add('drag')};el.ondragleave=()=>el.classList.remove('drag');el.ondrop=e=>{e.preventDefault();el.classList.remove('drag');$('confirm').checked=false;load(e.dataTransfer.files[0])}}
 document.addEventListener('paste',e=>{if(e.clipboardData?.files?.length&&!busy){e.preventDefault();$('confirm').checked=false;load(e.clipboardData.files[0])}});
@@ -264,7 +299,7 @@ $('clearSil').onclick=()=>{if(busy)return;++silSerial;silImage=null;$('silfile')
 $('saveFlat').onclick=async()=>{const p=params();if(validate(p)||!designs[active].image)return status('请先核对尺寸并上传当前面。');try{save(await png(raster(active,p),p.dpi),'DiscPress-'+active+'-FLAT.png')}catch(e){status(e.message)}};
 $('saveSil').onclick=async()=>{const p=params();if(validate(p)||(!silImage&&!designs.back.image))return status('请先上传封底或透明遮罩。');try{save(await png(raster('back',p,0,'sil'),p.dpi),'DiscPress-BACK-SILHOUETTE.png')}catch(e){status(e.message)}};
 $('guideBtn').onclick=()=>$('guide').showModal();document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('aiBtn').onclick=()=>{const p=params(),a=active;$('aiFace').textContent=names[a];$('aiPrompt').value='为仿实体音乐 CD 专辑设计一张独立'+names[a]+'插画。'+(a==='disc'?'圆形盘面构图，无中心孔，四周可裁切。':'按底板宽高比例 '+(p.w||50)+':'+(p.h||50)+' 构图。')+'与同一专辑另外两张图保持视觉风格统一，但不要重复裁切画面。仅生成平面设计原图，不要实体样机、水印、刀线、出血线或挂件链条。若需后续镜像正字，请不要在画面中生成文字。主题：';$('aiStatus').textContent='';$('aiDialog').showModal()};
+$('aiBtn').onclick=()=>{const p=params(),a=active;$('aiFace').textContent=names[a];$('aiPrompt').value='为仿实体音乐 CD 专辑设计一张独立'+names[a]+'插画。'+(a==='disc'?'圆形盘面构图，中心孔直径 '+p.hub+' mm，四周可裁切。':'按底板宽高比例 '+(p.w||50)+':'+(p.h||50)+' 构图。')+'与同一专辑另外两张图保持视觉风格统一，但不要重复裁切画面。仅生成平面设计原图，不要实体样机、水印、刀线、出血线或挂件链条。若需后续镜像正字，请不要在画面中生成文字。主题：';$('aiStatus').textContent='';$('aiDialog').showModal()};
 $('copyPrompt').onclick=async()=>{try{await navigator.clipboard.writeText($('aiPrompt').value);$('aiStatus').textContent='提示词已复制。'}catch{$('aiPrompt').select();$('aiStatus').textContent='请手动复制选中的提示词。'}};
 $('aiImport').onclick=()=>{$('aiDialog').close();$('file').click()};
 function yieldUI(){return new Promise(r=>setTimeout(r,0))}
@@ -276,14 +311,14 @@ $('export').onclick=async()=>{
  const color=raster(id,p,p.bleed,'color',mirror),white=raster(id,p,p.bleed,'white',mirror),cut=raster(id,p,p.bleed,'cut',mirror);
  const g={w:t.w+2*p.bleed,h:t.h+2*p.bleed,parts:[{id:prefix,x:p.bleed,y:p.bleed,w:t.w,h:t.h}]};
  files[prefix+'_COLOR.png']=await png(color,p.dpi);files[prefix+'_WHITE.png']=await png(white,p.dpi);files[prefix+'_CUT.svg']=join(cutSvg(id,p,p.bleed,mirror));files[prefix+'_LAYERS.psd']=psd(color,white,p,g,cut);files[prefix+'_FLAT.png']=await png(raster(id,p,0,'color',mirror),p.dpi);
- meta.parts[id]={sample:!!a.demo,width:t.w,height:t.h,pixelWidth:color.width,pixelHeight:color.height,mirrorArtwork:mirror,title:a.text,crop:{z:a.z,x:a.x,y:a.y,fit:a.fit},hole:t.r?{x:t.hx,y:t.hy,diameter:2*t.r}:null};
+ meta.parts[id]={sample:!!a.demo,width:t.w,height:t.h,pixelWidth:color.width,pixelHeight:color.height,mirrorArtwork:mirror,title:a.text,crop:{rotation:a.rotation||0,spineOnly:!!a.strip,z:a.z,x:a.x,y:a.y,fit:a.fit},hole:t.r?{x:t.hx,y:t.hy,diameter:2*t.r}:null};
  color.width=white.width=cut.width=1;
  if(id!=='front'){const alt=!mirror,suffix=alt?'_MIRROR':'_NORMAL';files[prefix+suffix+'_COLOR.png']=await png(raster(id,p,p.bleed,'color',alt),p.dpi);files[prefix+suffix+'_WHITE.png']=await png(raster(id,p,p.bleed,'white',alt),p.dpi);files[prefix+suffix+'_CUT.svg']=join(cutSvg(id,p,p.bleed,alt));}
  }
  files['BACK_SILHOUETTE.png']=await png(raster('back',p,0,'sil'),p.dpi);
  const previous=view;view='assembly';draw();files['ASSEMBLY_PROOF.png']=await png(pv);view=previous;draw();
  status('正在生成成品展示图…');await yieldUI();for(const [mode,suffix] of [['all',''],['front','_FRONT'],['back','_BACK'],['parts','_PARTS']])files['MOCKUP'+suffix+'.png']=await png(mockup(p,mode,2));
- files['JOB.json']=join(JSON.stringify(meta,null,2));files['ORDER.txt']=join('\ufeffDiscPress V1.2\n三面独立制版 / 单位 mm\n底板 '+p.w+' × '+p.h+'；盘片 Ø'+p.d+' 无中心孔。\n出血 '+p.bleed+' mm，输出 '+p.dpi+' PPI。\nCOLOR 为彩印，WHITE 为白墨（透明度表示覆盖），CUT 为 1:1 刀线；PSD 为同版备选，白墨和刀线图层默认隐藏；不可重复印刷。\nMIRROR/NORMAL 是封底与盘片的反向备选，不与主稿重复印刷；只有独立编辑器文字保持正读，原图合成字随图翻转。\nFLAT / ASSEMBLY_PROOF / MOCKUP 仅供展示或校样，不是生产印刷稿。MOCKUP 使用 2 mm 模拟厚度，并非确认的生产结构。\nRGB 8-bit，不含工厂 ICC CMYK 或专色通道。请先核实挂孔、刀模、板材、厚度、粘接和白墨工艺并签样。');
+ meta.overlay=$('overlay').checked;meta.spine=p.spine;files['JOB.json']=join(JSON.stringify(meta,null,2));files['ORDER.txt']=join('\ufeffDiscPress V1.2\n三面独立制版 / 单位 mm\n底板 '+p.w+' × '+p.h+'；盘片 Ø'+p.d+'，中心孔 Ø'+p.hub+' mm。\n出血 '+p.bleed+' mm，输出 '+p.dpi+' PPI。\nCOLOR 为彩印，WHITE 为白墨（透明度表示覆盖），CUT 为 1:1 刀线；PSD 为同版备选，白墨和刀线图层默认隐藏；不可重复印刷。\nMIRROR/NORMAL 是封底与盘片的反向备选，不与主稿重复印刷；只有独立编辑器文字保持正读，原图合成字随图翻转。\nFLAT / ASSEMBLY_PROOF / MOCKUP 仅供展示或校样，不是生产印刷稿。MOCKUP 使用 2 mm 模拟厚度，并非确认的生产结构。\nRGB 8-bit，不含工厂 ICC CMYK 或专色通道。请先核实挂孔、刀模、板材、厚度、粘接和白墨工艺并签样。');
  if(faces.some(id=>designs[id].demo))files['DEMO_NOTICE.txt']=join('含内置示例设计，仅供测试。请勿误作客户生产稿。');
  status('正在打包 '+Object.keys(files).length+' 个文件…');await yieldUI();const blob=await zip(files,n=>status('打包 '+n+' / '+Object.keys(files).length));save(blob,'DiscPress-V1.2-'+p.w+'x'+p.h+'-D'+p.d+'.zip');status('已导出 '+Object.keys(files).length+' 个文件。请交工厂核样。');
  }catch(e){status('导出失败：'+e.message+'。可尝试 300 PPI。');console.error(e)}finally{busy=false;controls.forEach(e=>e.disabled=false);schedule()}
